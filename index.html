@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#f4f3ef">
 <title>Immobilien-Verwaltung</title>
+<meta name="apple-mobile-web-app-title" content="Immobilien">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -133,10 +136,22 @@ body {
 .b-mittel { background: #fef3c7; color: #b45309; border-color: #fbbf24; }
 .b-niedrig { background: #f3f4f6; color: #4b5563; border-color: #d1d5db; }
 
+/* Angaben in Liste und Detailseite */
+.card-info { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.card-ort, .card-art { display: flex; gap: 8px; margin: 0; font-size: 14px; line-height: 1.4; }
+.card-art { margin-top: 3px; font-size: 13px; color: var(--ink-soft); }
+.emo { flex: none; width: 20px; text-align: center; font-size: 14px; }
+.angaben { display: grid; grid-template-columns: 92px minmax(0,1fr); gap: 8px 12px; align-items: baseline; margin: 0; font-size: 15px; line-height: 1.4; }
+.angaben dt { color: var(--ink-soft); font-size: 14px; }
+.angaben dd { margin: 0; overflow-wrap: anywhere; }
+.abschnitt { margin: 8px 0 -4px; font-family: var(--sans); font-size: 15px; font-weight: 600; }
+
 /* Filter & Search Bar */
 .tool-bar { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; background: var(--bg-panel); padding: 12px; border-radius: var(--radius-lg); border: 1px solid var(--line-soft); }
-.tool-bar input[type="search"] { flex: 1; min-width: 200px; }
-.tool-bar select { width: auto; }
+.tool-bar input[type="search"] { flex: 1 0 100%; }
+.tool-bar select { margin: 0; }
+.auswahl { flex: 1 1 0; min-width: 0; }
+.auswahl span { display: none; }
 
 .filters { display: flex; gap: 8px; margin-bottom: 16px; overflow-x: auto; padding-bottom: 4px; }
 .filters::-webkit-scrollbar { display: none; }
@@ -203,6 +218,8 @@ input, select, textarea {
 }
 input:focus, select:focus, textarea:focus { border-color: var(--ink); }
 textarea { resize: vertical; min-height: 80px; }
+/* Safari am iPhone zoomt beim Antippen, wenn die Schrift im Feld kleiner als 16px ist */
+@media (max-width: 900px), (pointer: coarse) { input, select, textarea { font-size: 16px; } }
 
 .icon-btn { border: 1px solid transparent; background: transparent; width: 32px; height: 32px; border-radius: var(--radius); cursor: pointer; font-size: 16px; color: var(--ink-soft); display: grid; place-items: center; }
 .icon-btn:hover { background: var(--bg-soft); color: var(--ink); border-color: var(--line-soft); }
@@ -250,17 +267,31 @@ textarea { resize: vertical; min-height: 80px; }
   .drawer-backdrop { position: fixed; inset: 0; background: rgba(26,26,26,.45); z-index: 40; opacity: 0; pointer-events: none; transition: opacity .25s; }
   body.drawer-toolbar-open .drawer-backdrop, body.drawer-sidebar-open .drawer-backdrop { opacity: 1; pointer-events: auto; }
 
-  .fab { position: fixed; bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 30; width: 56px; height: 56px; border-radius: 50%; border: 1px solid var(--line); background: var(--ink); color: var(--bg); font-size: 24px; display: grid; place-items: center; cursor: pointer; box-shadow: 0 8px 24px rgba(0,0,0,.3); }
-  .fab.fab-nav { left: calc(20px + env(safe-area-inset-left)); }
-  .fab.fab-immo { right: calc(20px + env(safe-area-inset-right)); background: var(--bg-panel); color: var(--ink); }
+  .fab { position: fixed; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 30; width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--line); background: var(--ink); color: var(--bg); font-size: 20px; display: grid; place-items: center; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,.2); }
+  .fab.fab-neu { left: 50%; transform: translateX(-50%); background: var(--accent); border-color: var(--accent); color: white; font-family: var(--sans); font-size: 30px; font-weight: 400; line-height: 1; padding: 0 0 3px; }
+  .fab.fab-nav { left: calc(12px + env(safe-area-inset-left)); }
+  .fab.fab-immo { right: calc(12px + env(safe-area-inset-right)); background: var(--bg-panel); color: var(--ink); }
 
   .drawer-close { display: inline-grid; place-items: center; width: 32px; height: 32px; background: transparent; border: 1px solid var(--bg); border-radius: var(--radius); color: inherit; cursor: pointer; font-size: 16px; margin-left: auto; }
   
+  /* Drei Auswahlfelder in einer Zeile, bündig mit dem Suchfeld */
+  .tool-bar { display: grid; grid-template-columns: minmax(0,1.1fr) minmax(0,1.15fr) minmax(0,.95fr); gap: 8px 5px; padding: 10px; }
+  .tool-bar input[type="search"] { grid-column: 1 / -1; min-width: 0; }
+  .auswahl { position: relative; display: flex; align-items: center; height: 40px; min-width: 0; padding: 0 15px 0 6px; border: 1px solid var(--line-soft); border-radius: var(--radius); background: var(--bg-panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='12' viewBox='0 0 8 12' fill='none' stroke='%231a1a1a' stroke-width='1.4'%3E%3Cpath d='M1 4l3-3 3 3M1 8l3 3 3-3'/%3E%3C/svg%3E") no-repeat right 4px center; }
+  .auswahl:focus-within { border-color: var(--ink); }
+  .auswahl span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; min-width: 0; overflow: hidden; font-size: 12px; line-height: 1.2; letter-spacing: -.02em; }
+  .tool-bar .auswahl select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+  .filters { gap: 6px; }
+  .pill { flex: 1 0 auto; padding: 6px 8px; text-align: center; }
+  .card { padding: 12px 14px; margin-bottom: 10px; }
+
   .modal-bg { padding: 0; align-items: stretch; }
   .modal { max-width: 100%; max-height: 100dvh; height: 100dvh; border-radius: 0; border: none; }
   .modal-head, .modal-body { padding: 14px 16px; }
   .modal-foot { padding: 12px 16px; }
-  .schaden-foot .btn { padding: 8px 4px; font-size: 12px; gap: 4px; }
+  .schaden-foot .btn { padding: 8px 4px; min-height: 44px; font-size: 14px; gap: 4px; }
+  .modal-head .icon-btn { width: 40px; height: 40px; }
+  .modal-body { flex: 1; }
   .schaden-foot .btn .ti { width: 14px; height: 14px; }
 }
 @media (min-width: 901px) { .fab, .drawer-backdrop { display: none !important; } }
@@ -272,8 +303,8 @@ textarea { resize: vertical; min-height: 80px; }
 
 <svg style="display:none">
   <symbol id="i-dash" viewBox="0 0 24 24"><path d="M5 4h4v6H5zM15 4h4v4h-4zM15 12h4v8h-4zM5 14h4v6H5z"/></symbol>
-  <symbol id="i-tools" viewBox="0 0 24 24"><path d="M3 21l4-1 12-12-3-3L4 17l-1 4z M14 7l3 3"/></symbol>
-  <symbol id="i-building" viewBox="0 0 24 24"><path d="M3 21V7l9-4 9 4v14M9 21V11h6v10M9 7h6"/></symbol>
+  <symbol id="i-tools" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></symbol>
+  <symbol id="i-building" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 9.5V21h14V9.5M10 21v-6h4v6"/></symbol>
   <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/></symbol>
   <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M16 3v4M8 3v4M4 11h16"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
@@ -299,7 +330,6 @@ textarea { resize: vertical; min-height: 80px; }
       <button class="drawer-close" data-drawer="toolbar">✕</button>
     </div>
     <nav class="nav-menu">
-      <div class="nav-item" data-view="dashboard"><svg class="ti icon"><use href="#i-dash"/></svg> Übersicht</div>
       <div class="nav-item active" data-view="schaeden"><svg class="ti icon"><use href="#i-tools"/></svg> Schäden</div>
       <div class="nav-item" data-view="objekte"><svg class="ti icon"><use href="#i-building"/></svg> Objekte</div>
       <div class="nav-item" data-view="handwerker"><svg class="ti icon"><use href="#i-user"/></svg> Handwerker</div>
@@ -320,6 +350,7 @@ textarea { resize: vertical; min-height: 80px; }
 
 <div class="drawer-backdrop" id="drawerBackdrop"></div>
 <button class="fab fab-nav" id="fabNav" title="Menü">☰</button>
+<button class="fab fab-neu" data-action="new-schaden" title="Neuer Schaden" aria-label="Neuer Schaden">+</button>
 <button class="fab fab-immo" id="fabImmo" title="Immobilien"><svg class="ti"><use href="#i-building"/></svg></button>
 
 <script>
@@ -340,6 +371,7 @@ let listFilter = 'alle';
 let schadenSearch = '';
 let schadenSort = 'neu';
 let schadenFilterKat = 'alle';
+let schadenFilterHaus = 'alle';
 
 // ============== API LAYER ==============
 async function apiCall(path, options = {}) {
@@ -445,18 +477,94 @@ function setSyncStatusBadge(s) {
   else if (s==='success') { el.textContent = '✓ Gespeichert'; el.style.color = 'var(--ok)'; }
   else { el.textContent = ''; }
 }
+// Letzter bekannter Stand auf dem Server. Damit erkennen wir, was hier geändert wurde.
+let base = null;
+let dirty = false;
+let syncing = false;
+const LISTEN = ['objekte', 'schaeden', 'handwerker', 'wartung'];
+const clone = x => JSON.parse(JSON.stringify(x));
+const gleich = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+// Der Server speichert "intern/extern" nicht. Wir leiten es aus dem Handwerker ab.
+function normalize(neu, alt) {
+  LISTEN.forEach(k => { neu[k] = neu[k] || []; });
+  neu.schaeden.forEach(s => {
+    if (s.bearbeiterTyp) return;
+    const vorher = alt && alt.schaeden.find(x => x.id === s.id);
+    s.bearbeiterTyp = s.handwerkerId ? 'extern' : ((vorher && vorher.bearbeiterTyp) || 'intern');
+  });
+  return neu;
+}
+
+// Führt eigene Änderungen (basis -> lokal) mit dem Stand auf dem Server zusammen,
+// damit niemand die Einträge der anderen überschreibt.
+function mergeItem(basis, lokal, server) {
+  const out = { ...server };
+  Object.keys(lokal).forEach(k => {
+    if (gleich(basis[k], lokal[k])) return;
+    if (k === 'einheiten') out[k] = mergeListe(basis[k] || [], lokal[k], server[k] || []);
+    else if (k === 'fotos' || k === 'historie') out[k] = (server[k] || []).concat(lokal[k].slice((basis[k] || []).length));
+    else out[k] = lokal[k];
+  });
+  return out;
+}
+function mergeListe(basis, lokal, server) {
+  const b = new Map(basis.map(x => [x.id, x])), l = new Map(lokal.map(x => [x.id, x])), s = new Map(server.map(x => [x.id, x]));
+  const neu = lokal.filter(x => !s.has(x.id) && (!b.has(x.id) || !gleich(b.get(x.id), x)));
+  const rest = server
+    .filter(x => l.has(x.id) || !b.has(x.id))
+    .map(x => l.has(x.id) ? mergeItem(b.get(x.id) || {}, l.get(x.id), x) : x);
+  return neu.concat(rest);
+}
+function mergeState(basis, lokal, server) {
+  const out = { ...server };
+  LISTEN.forEach(k => { out[k] = mergeListe(basis[k], lokal[k], server[k]); });
+  return out;
+}
+
+function formularOffen() { return !!modalOpen && modalOpen.type !== 'detail'; }
+function renderNachSync() { if (!formularOffen() && !document.getElementById('lightbox') && document.activeElement?.id !== 'input-search') render(); }
+
 async function syncToServer() {
-  setSyncStatusBadge('syncing');
-  try { await apiPutState(state); setSyncStatusBadge('success'); setTimeout(()=>{ if(syncStatus==='success') setSyncStatusBadge('idle'); }, 1500); }
-  catch(e) { console.error('Sync:', e); setSyncStatusBadge('error'); }
+  if (syncing || !state || !dirty) return;
+  clearTimeout(syncTimer);
+  syncing = true; setSyncStatusBadge('syncing');
+  try {
+    while (dirty) {
+      dirty = false;
+      const stand = clone(state);
+      const server = normalize(await apiGetState(), stand);
+      const merged = mergeState(base, stand, server);
+      await apiPutState(merged);
+      state = mergeState(stand, state, clone(merged)); // Änderungen, die währenddessen dazukamen
+      base = merged;
+      if (!gleich(stand, merged)) renderNachSync();
+    }
+    setSyncStatusBadge('success'); setTimeout(()=>{ if(syncStatus==='success') setSyncStatusBadge('idle'); }, 1500);
+  } catch(e) { dirty = true; console.error('Sync:', e); if (state) setSyncStatusBadge('error'); }
+  finally { syncing = false; }
 }
 function saveState() {
-  // statt localStorage: an Backend senden (debounced)
+  dirty = true;
   clearTimeout(syncTimer);
   syncTimer = setTimeout(syncToServer, 800);
 }
+// Neue Einträge der anderen holen, wenn die App wieder geöffnet wird
+async function refreshState() {
+  if (!state || dirty || syncing || formularOffen()) return;
+  try {
+    const neu = normalize(await apiGetState(), state);
+    if (!state || dirty || syncing || formularOffen() || gleich(neu, state)) return;
+    base = clone(neu); state = neu; renderNachSync();
+  } catch(e) { console.error('Aktualisieren:', e); }
+}
+document.addEventListener('visibilitychange', ()=>{ if (dirty) syncToServer(); else if (!document.hidden) refreshState(); });
+window.addEventListener('online', ()=> syncToServer());
+window.addEventListener('beforeunload', e => { if (dirty || syncing) { e.preventDefault(); e.returnValue = ''; } });
+
 function uid() { return 'id' + Date.now() + Math.floor(Math.random()*1000); }
-function heute() { return new Date().toISOString().slice(0,10); }
+function heute() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+function fmtDatum(d) { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d||''); return m ? `${m[3]}.${m[2]}.${m[1]}` : escapeHtml(d||'?'); }
 function findObjekt(id) { return state.objekte.find(o=>o.id===id); }
 function findEinheit(objId, einId) { const o = findObjekt(objId); return o ? o.einheiten.find(e=>e.id===einId) : null; }
 function findHandwerker(id) { return state.handwerker.find(h=>h.id===id); }
@@ -467,8 +575,7 @@ function fmtEuroInt(n) { return (n||0).toLocaleString('de-DE') + ' €'; }
 function render() {
   document.querySelectorAll('.nav-item').forEach(b=> b.classList.toggle('active', b.dataset.view===currentView));
   const c = document.getElementById('view-container');
-  if (currentView==='dashboard') c.innerHTML = renderDashboard();
-  else if (currentView==='schaeden') c.innerHTML = renderSchaeden();
+  if (currentView==='schaeden') c.innerHTML = renderSchaeden();
   else if (currentView==='objekte') c.innerHTML = renderObjekte();
   else if (currentView==='handwerker') c.innerHTML = renderHandwerker();
   else if (currentView==='wartung') c.innerHTML = renderWartung();
@@ -485,40 +592,20 @@ function renderQuickImmoList() {
     </div>`).join('');
 }
 
-function renderDashboard() {
-  const offen = state.schaeden.filter(s=>s.status==='offen').length;
-  const inProgress = state.schaeden.filter(s=>s.status==='in_bearbeitung').length;
-  const dringend = state.schaeden.filter(s=>s.prioritaet==='dringend' && s.status!=='erledigt').length;
-  const offeneSchaeden = state.schaeden.filter(s=>s.status!=='erledigt').sort((a,b)=>{ const p={dringend:0,mittel:1,niedrig:2}; return p[a.prioritaet]-p[b.prioritaet]; }).slice(0,5);
-
-  return `
-    <div class="section-title">Übersicht</div>
-    <div class="stats">
-      <div class="stat"><p class="stat-label">Offen</p><p class="stat-value">${offen}</p></div>
-      <div class="stat"><p class="stat-label">In Bearbeitung</p><p class="stat-value">${inProgress}</p></div>
-      <div class="stat"><p class="stat-label">Dringend</p><p class="stat-value ${dringend>0?'danger':''}">${dringend}</p></div>
-    </div>
-    <div class="section-title">Aktuelle Schäden <button class="btn primary btn-add" data-action="new-schaden"><svg class="ti"><use href="#i-plus"/></svg> Neu</button></div>
-    ${offeneSchaeden.length===0 ? '<p class="empty">Keine offenen Schäden 🎉</p>' : offeneSchaeden.map(renderSchadenCard).join('')}
-  `;
-}
-
 function renderSchadenCard(s) {
   const obj = findObjekt(s.objektId); const ein = findEinheit(s.objektId, s.einheitId);
   const statusBadge = s.status==='offen'?'<span class="badge b-offen">Offen</span>':s.status==='in_bearbeitung'?'<span class="badge b-progress">In Bearb.</span>':'<span class="badge b-erledigt">Erledigt</span>';
   const prioBadge = `<span class="badge b-${s.prioritaet}">${s.prioritaet}</span>`;
-  const bearbeiterInfo = s.bearbeiterTyp === 'extern' ? '🔧 Extern' : '👤 Intern';
-  
   const fotoHtml = s.fotos && s.fotos.length > 0
     ? `<img data-foto-id="${s.fotos[0]}" alt="Foto" style="width:36px;height:36px;object-fit:cover;border-radius:var(--radius);border:1px solid var(--line-soft);flex-shrink:0;background:var(--bg-soft);">`
     : '';
 
   return `<div class="card clickable" data-action="open-schaden" data-id="${s.id}">
     <div class="card-head"><p class="card-title">${escapeHtml(s.titel)}</p><div class="badges">${prioBadge}${statusBadge}</div></div>
-    <div style="display:inline-flex;align-items:center;gap:10px;margin-top:4px;">
+    <div class="card-info">
       <div>
-        <p class="card-meta">${obj?obj.emoji+' '+escapeHtml(obj.name):'?'} · ${escapeHtml(ein?ein.bez:'?')} · ${escapeHtml(ein?ein.mieter:'')}</p>
-        <p class="card-meta" style="margin-top:4px;">${escapeHtml(s.kategorie)} · ${bearbeiterInfo} · seit ${s.erstellt}</p>
+        <p class="card-ort"><span class="emo">${obj?obj.emoji:'🏠'}</span><span>${escapeHtml([obj?obj.name:'?', ein?ein.bez:''].filter(Boolean).join(', '))}</span></p>
+        <p class="card-art"><span class="emo" title="${s.bearbeiterTyp==='extern'?'Extern':'Intern'}">${s.bearbeiterTyp==='extern'?'🔧':'👤'}</span><span>${escapeHtml(s.kategorie)}, seit ${fmtDatum(s.erstellt)}</span></p>
       </div>
       ${fotoHtml}
     </div>
@@ -548,6 +635,9 @@ function renderSchaeden() {
   // Category Filter
   if (schadenFilterKat !== 'alle') liste = liste.filter(s => s.kategorie === schadenFilterKat);
   
+  // Haus-Filter
+  if (schadenFilterHaus !== 'alle') liste = liste.filter(s => s.objektId === schadenFilterHaus);
+
   // Sorting
   liste.sort((a,b) => {
     if(schadenSort==='neu') { const ad=a.historie[a.historie.length-1]?.datum||a.erstellt, bd=b.historie[b.historie.length-1]?.datum||b.erstellt; return bd.localeCompare(ad); }
@@ -561,12 +651,14 @@ function renderSchaeden() {
     
     <div class="tool-bar">
       <input type="search" id="input-search" placeholder="Suchen..." value="${escapeHtml(schadenSearch)}">
-      <select id="sel-sort">
+      <label class="auswahl"><span>${{neu:'Neueste zuerst', alt:'Älteste zuerst', prio:'Nach Dringlichkeit'}[schadenSort]}</span>
+      <select id="sel-sort" aria-label="Sortierung">
         <option value="neu" ${schadenSort==='neu'?'selected':''}>Neueste zuerst</option>
         <option value="alt" ${schadenSort==='alt'?'selected':''}>Älteste zuerst</option>
         <option value="prio" ${schadenSort==='prio'?'selected':''}>Nach Dringlichkeit</option>
-      </select>
-      <select id="sel-kat">
+      </select></label>
+      <label class="auswahl"><span>${schadenFilterKat==='alle' ? 'Alle Kategorien' : escapeHtml(schadenFilterKat)}</span>
+      <select id="sel-kat" aria-label="Kategorie">
         <option value="alle">Alle Kategorien</option>
         <option value="Sanitär" ${schadenFilterKat==='Sanitär'?'selected':''}>Sanitär</option>
         <option value="Elektrik" ${schadenFilterKat==='Elektrik'?'selected':''}>Elektrik</option>
@@ -575,13 +667,18 @@ function renderSchaeden() {
         <option value="Boden/Wand" ${schadenFilterKat==='Boden/Wand'?'selected':''}>Boden/Wand</option>
         <option value="Außenbereich" ${schadenFilterKat==='Außenbereich'?'selected':''}>Außenbereich</option>
         <option value="Sonstiges" ${schadenFilterKat==='Sonstiges'?'selected':''}>Sonstiges</option>
-      </select>
+      </select></label>
+      <label class="auswahl"><span>${schadenFilterHaus==='alle' ? 'Alle Häuser' : escapeHtml((findObjekt(schadenFilterHaus)||{}).name)}</span>
+      <select id="sel-haus" aria-label="Haus">
+        <option value="alle">Alle Häuser</option>
+        ${state.objekte.map(o=>`<option value="${escapeHtml(o.id)}" ${schadenFilterHaus===o.id?'selected':''}>${escapeHtml(o.name)}</option>`).join('')}
+      </select></label>
     </div>
 
     <div class="filters">
       <button class="pill ${listFilter==='alle'?'active':''}" data-filter="alle">Alle</button>
       <button class="pill ${listFilter==='offen'?'active':''}" data-filter="offen">Offen</button>
-      <button class="pill ${listFilter==='progress'?'active':''}" data-filter="progress">In Bearbeitung</button>
+      <button class="pill ${listFilter==='in_bearbeitung'?'active':''}" data-filter="in_bearbeitung">In Bearbeitung</button>
       <button class="pill ${listFilter==='erledigt'?'active':''}" data-filter="erledigt">Erledigt</button>
     </div>
     ${liste.length===0?'<p class="empty">Keine Einträge gefunden</p>':liste.map(renderSchadenCard).join('')}
@@ -664,7 +761,7 @@ function renderWartung() {
     ${sortiert.length===0?'<p class="empty">Noch keine Wartungstermine</p>':sortiert.map(w=>{
       const obj = w.objektId?findObjekt(w.objektId):null; const tage = Math.ceil((new Date(w.naechster) - new Date())/86400000);
       const tageText = tage<0?`<span style="color: var(--accent); font-weight: 500;">${Math.abs(tage)} Tage drüber</span>`:tage<30?`<span style="color: var(--warn); font-weight: 500;">in ${tage} Tagen</span>`:`in ${tage} Tagen`;
-      return `<div class="card"><p class="card-title">${escapeHtml(w.titel)}</p><p class="card-meta">${obj?obj.emoji+' '+escapeHtml(obj.name)+' · ':''}${escapeHtml(w.intervall)} · ${w.naechster} (${tageText})</p>
+      return `<div class="card"><p class="card-title">${escapeHtml(w.titel)}</p><p class="card-meta">${obj?obj.emoji+' '+escapeHtml(obj.name)+' · ':''}${escapeHtml(w.intervall)} · ${fmtDatum(w.naechster)} (${tageText})</p>
         ${w.notiz?`<p style="margin: 6px 0 0; font-size: 13px; color: var(--ink-soft);">${escapeHtml(w.notiz)}</p>`:''}
         <div style="margin-top:10px; display:flex; gap:6px;">
           <button class="btn small" data-action="edit-wartung" data-id="${w.id}"><svg class="ti"><use href="#i-edit"/></svg> Bearbeiten</button>
@@ -700,7 +797,7 @@ function renderSchadenDetail(id) {
   const s = state.schaeden.find(x=>x.id===id); if (!s) return '';
   const obj = findObjekt(s.objektId); const ein = findEinheit(s.objektId, s.einheitId); const hw = findHandwerker(s.handwerkerId);
   const statusBadge = s.status==='offen'?'<span class="badge b-offen">Offen</span>':s.status==='in_bearbeitung'?'<span class="badge b-progress">In Bearbeitung</span>':'<span class="badge b-erledigt">Erledigt</span>';
-  const bearbeiterTxt = s.bearbeiterTyp==='extern' ? `🔧 Extern (${hw?escapeHtml(hw.name):'Kein Handwerker zugewiesen'})` : '👤 Familie Rein (Intern)';
+  const bearbeiterTxt = s.bearbeiterTyp==='extern' ? `Extern (${hw?escapeHtml(hw.name):'Kein Handwerker zugewiesen'})` : 'Familie Rein (Intern)';
 
   return `
     <header class="modal-head">
@@ -712,29 +809,28 @@ function renderSchadenDetail(id) {
     </header>
     <div class="modal-body">
       <div class="badges"><span class="badge b-${s.prioritaet}">${s.prioritaet}</span>${statusBadge}</div>
-      <p class="modal-section-label">Objekt & Einheit</p>
-      <p class="modal-section-value">${obj?obj.emoji+' '+escapeHtml(obj.name):'?'} · ${escapeHtml(ein?ein.bez:'?')}<br><span style="font-size: 13px; color: var(--ink-soft);">Mieter: ${escapeHtml(ein?ein.mieter:'')}</span></p>
-      <p class="modal-section-label">Beschreibung</p>
-      <p class="modal-section-value">${escapeHtml(s.beschreibung)||'<i style="color: var(--ink-mute);">Keine</i>'}</p>
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
-        <div><p class="modal-section-label">Kategorie</p><p class="modal-section-value">${escapeHtml(s.kategorie)}</p></div>
-        <div><p class="modal-section-label">Kosten</p><p class="modal-section-value">${fmtEuroInt(s.kosten||0)}</p></div>
-      </div>
-      <p class="modal-section-label">Bearbeitung durch</p>
-      <p class="modal-section-value">${bearbeiterTxt}</p>
-      <p class="modal-section-label">Fotos (${s.fotos.length})</p>
+      <dl class="angaben">
+        <dt>Haus</dt><dd>${obj?escapeHtml(obj.name):'?'}${ein&&ein.bez?', '+escapeHtml(ein.bez):''}</dd>
+        ${ein&&ein.mieter?`<dt>Mieter</dt><dd>${escapeHtml(ein.mieter)}</dd>`:''}
+        <dt>Kategorie</dt><dd>${escapeHtml(s.kategorie)}</dd>
+        <dt>Gemeldet</dt><dd>${fmtDatum(s.erstellt)}</dd>
+        <dt>Zuständig</dt><dd>${bearbeiterTxt}</dd>
+        ${s.kosten?`<dt>Kosten</dt><dd>${fmtEuroInt(s.kosten)}</dd>`:''}
+      </dl>
+      ${s.beschreibung?`<p class="modal-section-value" style="white-space:pre-line;">${escapeHtml(s.beschreibung)}</p>`:''}
+      <h4 class="abschnitt">Fotos</h4>
       <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:flex-start;">
         <label style="width:72px; height:72px; border:1px dashed var(--line-soft); border-radius:var(--radius); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; cursor:pointer; color:var(--ink-mute); font-size:20px; background:var(--bg-soft); flex-shrink:0;" title="Foto hinzufügen"><svg class="ti"><use href="#i-cam"/></svg><span style="font-size:9px; font-family:var(--mono); text-transform:uppercase; letter-spacing:.04em;">Foto</span><input type="file" accept="image/*" multiple data-action="add-photo" data-id="${s.id}" style="display:none;" /></label>
         ${s.fotos.map((f,i)=>`<img data-foto-id="${f}" style="width:72px; height:72px; object-fit:cover; border-radius:var(--radius); border:1px solid var(--line-soft); cursor:pointer; background:var(--bg-soft); flex-shrink:0;" data-action="view-photo" data-id="${s.id}" data-idx="${i}" alt="Foto" />`).join('')}
       </div>
-      <p class="modal-section-label">Verlauf</p>
-      <div class="timeline">${s.historie.slice().reverse().map(h=>`<div class="timeline-entry"><p class="timeline-date">${h.datum}</p>${escapeHtml(h.text)}</div>`).join('')}</div>
+      <h4 class="abschnitt">Verlauf</h4>
+      <dl class="angaben">${s.historie.slice().reverse().map(h=>`<dt>${fmtDatum(h.datum)}</dt><dd>${escapeHtml(h.text)}</dd>`).join('')}</dl>
+      <button class="btn small danger" data-modal-action="delete-schaden" data-id="${s.id}" style="align-self:flex-start; margin-top:8px;">Schaden löschen</button>
     </div>
-    <footer class="modal-foot schaden-foot" style="display:grid; grid-template-columns:repeat(4,1fr); gap:8px; padding:12px 16px;">
+    <footer class="modal-foot schaden-foot" style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px;">
       ${s.status!=='erledigt'
-        ? `<button class="btn success" data-modal-action="set-status" data-id="${s.id}" data-status="erledigt" style="justify-content:center;">✔ Erledigt</button>`
-        : `<button class="btn" data-modal-action="set-status" data-id="${s.id}" data-status="offen" style="justify-content:center;">↩ Öffnen</button>`}
-      <button class="btn" data-modal-action="delete-schaden" data-id="${s.id}" style="justify-content:center; color:var(--accent); border-color:var(--accent);"><svg class="ti"><use href="#i-trash"/></svg> Löschen</button>
+        ? `<button class="btn success" data-modal-action="set-status" data-id="${s.id}" data-status="erledigt" style="justify-content:center;">✓ Erledigt</button>`
+        : `<button class="btn" data-modal-action="set-status" data-id="${s.id}" data-status="offen" style="justify-content:center;">Wieder öffnen</button>`}
       <button class="btn" data-modal-action="add-note" data-id="${s.id}" style="justify-content:center;"><svg class="ti"><use href="#i-note"/></svg> Kommentar</button>
       <button class="btn" data-modal-action="close" style="justify-content:center; background:var(--ink); color:var(--bg); border-color:var(--ink); font-weight:600;">Schließen</button>
     </footer>
@@ -961,6 +1057,8 @@ function bindHandlers() {
   if(selSort) selSort.onchange = (e) => { schadenSort = e.target.value; render(); };
   const selKat = document.getElementById('sel-kat');
   if(selKat) selKat.onchange = (e) => { schadenFilterKat = e.target.value; render(); };
+  const selHaus = document.getElementById('sel-haus');
+  if(selHaus) selHaus.onchange = (e) => { schadenFilterHaus = e.target.value; render(); };
 }
 
 function bindModalHandlers() {
@@ -994,7 +1092,7 @@ function bindModalHandlers() {
       s.historie.push({datum:heute(), text:'Details bearbeitet'});
       saveState(); modalOpen={type:'detail', id:s.id};
     } else {
-      const neuer = { id: uid(), titel: fd.get('titel'), beschreibung: fd.get('beschreibung'), objektId: objId, einheitId: einId, kategorie: fd.get('kategorie'), prioritaet: fd.get('prioritaet'), bearbeiterTyp: bearb, handwerkerId: hwId, status: 'offen', kosten: 0, erstellt: heute(), fotos: [], historie: [{datum:heute(), text:'Angelegt'}] };
+      const neuer = { id: uid(), titel: fd.get('titel'), beschreibung: fd.get('beschreibung'), objektId: objId, einheitId: einId, kategorie: fd.get('kategorie'), prioritaet: fd.get('prioritaet'), bearbeiterTyp: bearb, handwerkerId: hwId, status: fd.get('status')||'offen', kosten: parseFloat(fd.get('kosten'))||0, erstellt: heute(), fotos: [], historie: [{datum:heute(), text:'Angelegt'}] };
       state.schaeden.unshift(neuer); saveState(); modalOpen={type:'detail', id:neuer.id};
     }
     renderModal(); render();
@@ -1083,6 +1181,7 @@ function bindModalHandlers() {
               cv.toBlob(async (blob)=>{
                 try {
                   const result = await apiUploadFoto(blob,'image/jpeg');
+                  const s = state.schaeden.find(x=>x.id===el.dataset.id); if (!s) return resolve();
                   s.fotos.push(result.id); s.historie.push({datum:heute(), text:'Foto hinzugefügt'});
                   saveState(); renderModal();
                 } catch(err) { alert('Foto-Upload fehlgeschlagen: '+err.message); }
@@ -1103,7 +1202,7 @@ function bindModalHandlers() {
 
 // ============== LOGIN / STARTUP ==============
 function showLogin() {
-  state = null;
+  state = null; base = null; dirty = false; clearTimeout(syncTimer);
   document.querySelector('.app').style.display = 'none';
   document.querySelectorAll('.fab, .drawer-backdrop').forEach(el => el.style.display = 'none');
   let loginEl = document.getElementById('login-overlay');
@@ -1133,6 +1232,8 @@ function showLogin() {
     document.body.appendChild(loginEl);
   } else {
     loginEl.style.display = 'grid';
+    document.getElementById('pw').value = '';
+    const btn = loginEl.querySelector('button'); btn.disabled = false; btn.textContent = 'Anmelden';
   }
   document.getElementById('login-form').onsubmit = async (e)=>{
     e.preventDefault();
@@ -1150,12 +1251,13 @@ async function loadAndStart() {
   const loginEl = document.getElementById('login-overlay');
   if (loginEl) loginEl.style.display = 'none';
   document.querySelector('.app').style.display = '';
+  document.querySelectorAll('.fab, .drawer-backdrop').forEach(el => el.style.display = '');
   document.getElementById('view-container').innerHTML = `<div style="display:flex; align-items:center; justify-content:center; min-height:60vh; color:var(--ink-mute); font-family:var(--mono);"><div style="width:24px; height:24px; border:2px solid var(--line-soft); border-top-color:var(--ink); border-radius:50%; animation:spin 0.8s linear infinite; margin-right:12px;"></div>Lade Daten...</div><style>@keyframes spin { to { transform: rotate(360deg); } }</style>`;
   try {
-    state = await apiGetState();
+    state = normalize(await apiGetState()); base = clone(state);
     render();
     const lb = document.getElementById('logout-btn');
-    if (lb) lb.onclick = ()=>{ localStorage.removeItem(TOKEN_KEY); showLogin(); };
+    if (lb) lb.onclick = async ()=>{ if (dirty) await syncToServer(); if ((dirty || syncing) && !confirm('Deine letzten Änderungen sind noch nicht gespeichert. Trotzdem abmelden?')) return; closeAllDrawers(); localStorage.removeItem(TOKEN_KEY); showLogin(); };
   } catch(e) {
     if (e.message === 'Nicht angemeldet') return;
     document.getElementById('view-container').innerHTML = `<div style="padding:40px; text-align:center; color:var(--accent);">Fehler beim Laden: ${escapeHtml(e.message)}<br><br><button class="btn" onclick="loadAndStart()">Erneut versuchen</button></div>`;
