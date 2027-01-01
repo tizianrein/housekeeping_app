@@ -146,6 +146,10 @@ body {
 .angaben dd { margin: 0; overflow-wrap: anywhere; }
 .abschnitt { margin: 8px 0 -4px; font-family: var(--sans); font-size: 15px; font-weight: 600; }
 
+/* Sprung von "x offen" zu den Schäden */
+.offen-link { margin: -10px -8px; padding: 10px 8px; border: 0; background: none; font: inherit; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.sprung { display: inline-flex; align-items: center; gap: 10px; max-width: 100%; min-height: 40px; margin: 0 0 12px; padding: 6px 14px; border: 1px solid var(--ink); border-radius: 99px; background: var(--bg-panel); color: var(--ink); font: 600 13px var(--sans); text-align: left; cursor: pointer; }
+
 /* Handwerkerliste */
 .hw-kopf { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .hw-name { flex: 1; min-width: 0; }
@@ -379,6 +383,8 @@ let schadenSearch = '';
 let schadenSort = 'neu';
 let schadenFilterKat = 'alle';
 let schadenFilterHaus = 'alle';
+// Gesetzt, wenn man bei einem Objekt auf "x offen" tippt: { einId (oder null für das ganze Haus), nurOffen }
+let schadenSprung = null;
 
 // ============== API LAYER ==============
 async function apiCall(path, options = {}) {
@@ -645,6 +651,11 @@ function renderSchaeden() {
   // Haus-Filter
   if (schadenFilterHaus !== 'alle') liste = liste.filter(s => s.objektId === schadenFilterHaus);
 
+  // Sprung aus den Objekten: nur diese Einheit, nur noch nicht erledigte
+  if (schadenSprung) liste = liste.filter(s => (!schadenSprung.einId || s.einheitId === schadenSprung.einId) && (!schadenSprung.nurOffen || s.status !== 'erledigt'));
+  const sprungEin = schadenSprung && schadenSprung.einId ? findEinheit(schadenFilterHaus, schadenSprung.einId) : null;
+  const sprungText = schadenSprung ? [(findObjekt(schadenFilterHaus)||{}).name, sprungEin && sprungEin.bez, schadenSprung.nurOffen && 'nur offene'].filter(Boolean).join(', ') : '';
+
   // Sorting
   liste.sort((a,b) => {
     if(schadenSort==='neu') { const ad=a.historie[a.historie.length-1]?.datum||a.erstellt, bd=b.historie[b.historie.length-1]?.datum||b.erstellt; return bd.localeCompare(ad); }
@@ -688,6 +699,7 @@ function renderSchaeden() {
       <button class="pill ${listFilter==='in_bearbeitung'?'active':''}" data-filter="in_bearbeitung">In Bearbeitung</button>
       <button class="pill ${listFilter==='erledigt'?'active':''}" data-filter="erledigt">Erledigt</button>
     </div>
+    ${schadenSprung?`<button class="sprung" data-action="sprung-weg" aria-label="Filter aufheben: ${escapeHtml(sprungText)}"><span>${escapeHtml(sprungText)}</span><span aria-hidden="true">✕</span></button>`:''}
     ${liste.length===0?'<p class="empty">Keine Einträge gefunden</p>':liste.map(renderSchadenCard).join('')}
   `;
 }
@@ -704,7 +716,7 @@ function renderObjektCard(o) {
     <div class="obj-head" data-action="toggle-objekt" data-id="${o.id}">
       <div style="flex:1; min-width:0;">
         <p class="obj-name"><span style="font-size: 20px;">${o.emoji}</span> ${escapeHtml(o.name)}</p>
-        <p class="obj-stats">${o.einheiten.length} Einheiten · ${totalM2.toFixed(0)} m² · ${offen} offene Schäden</p>
+        <p class="obj-stats">${o.einheiten.length} Einheiten · ${totalM2.toFixed(0)} m² · ${offen>0?`<button class="offen-link" data-action="zeige-offene" data-obj="${o.id}">${offen} ${offen===1?'offener Schaden':'offene Schäden'}</button>`:'0 offene Schäden'}</p>
       </div>
       <svg class="ti obj-chev"><use href="#i-chev"/></svg>
     </div>
@@ -727,7 +739,7 @@ function renderEinheitRow(o, e) {
       <div style="flex:1; min-width:0;">
         <div class="einheit-name">${escapeHtml(e.id)} · ${escapeHtml(e.bez)}</div>
         <div class="einheit-mieter">${escapeHtml(e.mieter)}</div>
-        <div class="einheit-stats">${e.m2} m²${eOffen>0?' · <span style="color:var(--accent);">'+eOffen+' offen</span>':''}</div>
+        <div class="einheit-stats">${e.m2} m²${eOffen>0?` · <button class="offen-link" data-action="zeige-offene" data-obj="${o.id}" data-ein="${e.id}">${eOffen} offen</button>`:''}</div>
       </div>
     </div>
     <div class="einheit-detail">
@@ -1059,7 +1071,14 @@ function bindHandlers() {
   document.querySelectorAll('[data-action="schaden-fuer"]').forEach(el=> el.onclick = (e)=>{ e.stopPropagation(); modalOpen={type:'neu', prefill:{objektId:el.dataset.obj, einheitId:el.dataset.ein}}; renderModal(); });
   document.querySelectorAll('[data-action="edit-einheit"]').forEach(el=> el.onclick = (e)=>{ e.stopPropagation(); modalOpen={type:'edit-einheit', objId:el.dataset.obj, einId:el.dataset.ein}; renderModal(); });
   
-  document.querySelectorAll('[data-filter]').forEach(el=> el.onclick = ()=>{ listFilter=el.dataset.filter; render(); });
+  document.querySelectorAll('[data-filter]').forEach(el=> el.onclick = ()=>{ listFilter=el.dataset.filter; if (schadenSprung) schadenSprung = schadenSprung.einId ? { einId: schadenSprung.einId, nurOffen: false } : null; render(); });
+  document.querySelectorAll('[data-action="zeige-offene"]').forEach(el=> el.onclick = (e)=>{
+    e.stopPropagation();
+    schadenSprung = { einId: el.dataset.ein || null, nurOffen: true };
+    schadenFilterHaus = el.dataset.obj; schadenFilterKat = 'alle'; schadenSearch = ''; listFilter = 'alle';
+    currentView = 'schaeden'; render(); document.querySelector('.viewer').scrollTo(0,0);
+  });
+  document.querySelectorAll('[data-action="sprung-weg"]').forEach(el=> el.onclick = ()=>{ schadenSprung = null; schadenFilterHaus = 'alle'; render(); });
   document.querySelectorAll('[data-action="toggle-objekt"]').forEach(el=> el.onclick = ()=>{ const id = el.dataset.id; expandedObjekt = expandedObjekt===id ? null : id; expandedEinheit = null; render(); });
   document.querySelectorAll('[data-action="toggle-einheit"]').forEach(el=> el.onclick = (e)=>{ if (e.target.closest('button')) return; const id = el.dataset.id; expandedEinheit = expandedEinheit===id ? null : id; render(); });
 
@@ -1085,7 +1104,7 @@ function bindHandlers() {
   const selKat = document.getElementById('sel-kat');
   if(selKat) selKat.onchange = (e) => { schadenFilterKat = e.target.value; render(); };
   const selHaus = document.getElementById('sel-haus');
-  if(selHaus) selHaus.onchange = (e) => { schadenFilterHaus = e.target.value; render(); };
+  if(selHaus) selHaus.onchange = (e) => { schadenFilterHaus = e.target.value; schadenSprung = null; render(); };
 }
 
 function bindModalHandlers() {
