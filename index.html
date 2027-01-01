@@ -146,6 +146,13 @@ body {
 .angaben dd { margin: 0; overflow-wrap: anywhere; }
 .abschnitt { margin: 8px 0 -4px; font-family: var(--sans); font-size: 15px; font-weight: 600; }
 
+/* Handwerkerliste */
+.hw-kopf { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.hw-name { flex: 1; min-width: 0; }
+.hw-pfeil { flex: none; display: grid; place-items: center; width: 40px; height: 40px; margin-right: -8px; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; }
+.hw-pfeil[aria-expanded="true"] svg { transform: rotate(90deg); }
+.hw-infos { margin-top: 10px; }
+
 /* Filter & Search Bar */
 .tool-bar { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; background: var(--bg-panel); padding: 12px; border-radius: var(--radius-lg); border: 1px solid var(--line-soft); }
 .tool-bar input[type="search"] { flex: 1 0 100%; }
@@ -739,14 +746,21 @@ function renderEinheitRow(o, e) {
   </div>`;
 }
 
+// Aufgeklappte Handwerker, bleibt beim Neuzeichnen der Liste erhalten.
+const offeneHandwerker = new Set();
 function renderHandwerker() {
   return `<div class="section-title">Handwerker <button class="btn primary btn-add" data-action="new-handwerker"><svg class="ti"><use href="#i-plus"/></svg> Neu</button></div>
     ${state.handwerker.length===0?'<p class="empty">Noch keine Handwerker eingetragen</p>':state.handwerker.map(h=>{
-      const auftraege = state.schaeden.filter(s=>s.handwerkerId===h.id).length;
+      const auftraege = state.schaeden.filter(s=>s.handwerkerId===h.id);
+      const offen = offeneHandwerker.has(h.id);
       return `<div class="card">
-        <div class="card-head"><p class="card-title">${escapeHtml(h.name)}</p><span class="badge b-niedrig">${auftraege} Aufträge</span></div>
-        <p class="card-meta">${escapeHtml(h.gewerk)} · ${escapeHtml(h.tel)}</p>
-        ${h.notiz?`<p style="margin: 6px 0 0; font-size: 13px; color: var(--ink-soft);">${escapeHtml(h.notiz)}</p>`:''}
+        <div class="hw-kopf" data-action="toggle-handwerker" data-id="${h.id}">
+          <div class="hw-name"><p class="card-title">${escapeHtml(h.name)}</p>
+            <p class="card-meta">${escapeHtml([h.gewerk, h.tel].filter(Boolean).join(' · '))}</p></div>
+          <span class="badge b-niedrig">${auftraege.length} ${auftraege.length===1?'Auftrag':'Aufträge'}</span>
+          <button class="hw-pfeil" aria-expanded="${offen}" aria-label="Mehr Infos zu ${escapeHtml(h.name)}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+        </div>
+        ${offen?`<dl class="angaben hw-infos"><dt>Notiz</dt><dd>${h.notiz?escapeHtml(h.notiz):'Keine Notiz'}</dd>${auftraege.length?`<dt>Aufträge</dt><dd>${auftraege.map(s=>{ const o=findObjekt(s.objektId); return escapeHtml(s.titel+(o?', '+o.name:'')); }).join('<br>')}</dd>`:''}</dl>`:''}
         <div style="margin-top:10px; display:flex; gap:6px;">
           <button class="btn small" data-action="edit-handwerker" data-id="${h.id}"><svg class="ti"><use href="#i-edit"/></svg> Bearbeiten</button>
           <button class="btn small danger" data-action="delete-handwerker" data-id="${h.id}"><svg class="ti"><use href="#i-trash"/></svg></button>
@@ -778,6 +792,7 @@ function renderModal() {
   let html = '';
   if (modalOpen.type==='detail') html = renderSchadenDetail(modalOpen.id);
   else if (modalOpen.type==='edit-schaden' || modalOpen.type==='neu') html = renderSchadenForm(modalOpen.prefill||{}, modalOpen.editId);
+  else if (modalOpen.type==='erledigt') html = renderErledigtForm(modalOpen.id);
   else if (modalOpen.type==='handwerker-neu') html = renderHandwerkerForm();
   else if (modalOpen.type==='handwerker-edit') html = renderHandwerkerForm(modalOpen.id);
   else if (modalOpen.type==='wartung-neu') html = renderWartungForm();
@@ -957,6 +972,11 @@ function renderObjektForm(objId) {
   `;
 }
 
+function renderErledigtForm(id) {
+  const s = state.schaeden.find(x=>x.id===id); if (!s) return '';
+  return `<header class="modal-head"><h3 class="modal-title">Schaden erledigt</h3><button class="icon-btn" data-modal-action="back-to-detail" data-id="${s.id}" aria-label="Zurück">✕</button></header><div class="modal-body"><form id="erledigt-form" style="display:flex; flex-direction:column; gap:12px;"><p style="margin:0; font-weight:600;">${escapeHtml(s.titel)}</p><div class="field"><label for="erledigt-text">Kommentar</label><textarea id="erledigt-text" name="kommentar" rows="4" placeholder="Was wurde gemacht?" required></textarea></div></form></div><footer class="modal-foot"><button class="btn" data-modal-action="back-to-detail" data-id="${s.id}">Abbrechen</button><button type="submit" form="erledigt-form" class="btn success">✓ Erledigt</button></footer>`;
+}
+
 function renderHandwerkerForm(editId) {
   const isNew = !editId;
   const h = isNew ? {name:'',gewerk:'',tel:'',notiz:''} : findHandwerker(editId);
@@ -984,6 +1004,13 @@ function bindHandlers() {
 
   document.querySelectorAll('[data-action="new-schaden"]').forEach(b=> b.onclick = ()=>{ modalOpen={type:'neu'}; renderModal(); });
   document.querySelectorAll('[data-action="new-handwerker"]').forEach(b=> b.onclick = ()=>{ modalOpen={type:'handwerker-neu'}; renderModal(); });
+  document.querySelectorAll('[data-action="toggle-handwerker"]').forEach(k=> k.onclick = ()=>{
+    const id = k.dataset.id;
+    if (!offeneHandwerker.delete(id)) offeneHandwerker.add(id);
+    render();
+    const neu = [...document.querySelectorAll('[data-action="toggle-handwerker"]')].find(x=>x.dataset.id===id);
+    if (neu) neu.querySelector('.hw-pfeil').focus({ preventScroll: true });
+  });
   document.querySelectorAll('[data-action="edit-handwerker"]').forEach(b=> b.onclick = ()=>{ modalOpen={type:'handwerker-edit', id:b.dataset.id}; renderModal(); });
   document.querySelectorAll('[data-action="delete-handwerker"]').forEach(b=> b.onclick = ()=>{
     const h = findHandwerker(b.dataset.id); if (!h) return;
@@ -1061,12 +1088,6 @@ function bindHandlers() {
   if(selHaus) selHaus.onchange = (e) => { schadenFilterHaus = e.target.value; render(); };
 }
 
-// Erledigt geht nur mit Kommentar. Abbrechen lässt den Schaden unverändert.
-function frageErledigt() {
-  let v = prompt('Was wurde gemacht?');
-  while (v !== null && !v.trim()) v = prompt('Bitte kurz eintragen, was gemacht wurde:');
-  return v === null ? null : v.trim();
-}
 function bindModalHandlers() {
   document.querySelectorAll('[data-modal-action="close"]').forEach(el=> el.onclick = ()=>{ modalOpen=null; renderModal(); });
   document.querySelectorAll('[data-modal-action="back-to-detail"]').forEach(el=> el.onclick = ()=>{ modalOpen={type:'detail', id:el.dataset.id}; renderModal(); });
@@ -1074,7 +1095,7 @@ function bindModalHandlers() {
 
   const bg = document.getElementById('modal-bg'); if (bg) bg.onclick = (e)=>{ if(e.target===bg){ modalOpen=null; renderModal(); } };
 
-  document.querySelectorAll('[data-modal-action="set-status"]').forEach(el=>{ el.onclick = ()=>{ const s = state.schaeden.find(x=>x.id===el.dataset.id); if (!s) return; let kommentar = ''; if (el.dataset.status==='erledigt') { kommentar = frageErledigt(); if (!kommentar) return; } s.status = el.dataset.status; s.historie.push({datum:heute(), text:el.dataset.status==='in_bearbeitung'?'In Bearbeitung':el.dataset.status==='erledigt'?'Erledigt: '+kommentar:'Geöffnet'}); saveState(); renderModal(); render(); }; });
+  document.querySelectorAll('[data-modal-action="set-status"]').forEach(el=>{ el.onclick = ()=>{ const s = state.schaeden.find(x=>x.id===el.dataset.id); if (!s) return; if (el.dataset.status==='erledigt') { modalOpen={type:'erledigt', id:s.id}; renderModal(); document.getElementById('erledigt-text').focus(); return; } s.status = el.dataset.status; s.historie.push({datum:heute(), text:el.dataset.status==='in_bearbeitung'?'In Bearbeitung':'Geöffnet'}); saveState(); renderModal(); render(); }; });
   document.querySelectorAll('[data-modal-action="add-note"]').forEach(el=>{ el.onclick = ()=>{ const s = state.schaeden.find(x=>x.id===el.dataset.id); if (!s) return; const v = prompt('Kommentar:'); if (!v) return; s.historie.push({datum:heute(), text:v}); saveState(); renderModal(); }; });
   document.querySelectorAll('[data-modal-action="delete-schaden"]').forEach(el=>{ el.onclick = ()=>{ if (!confirm('Schaden wirklich löschen?')) return; state.schaeden = state.schaeden.filter(s=>s.id!==el.dataset.id); saveState(); modalOpen=null; renderModal(); render(); }; });
 
@@ -1091,17 +1112,28 @@ function bindModalHandlers() {
     const bearb = fd.get('bearbeiterTyp'); const hwId = bearb==='extern' ? (fd.get('handwerkerId')||null) : null;
     if (editId) {
       const s = state.schaeden.find(x=>x.id===editId);
-      const neuerStatus = fd.get('status');
+      // Beim Wechsel auf "Erledigt" erst den Kommentar abfragen, der Status folgt danach.
+      const wirdErledigt = fd.get('status')==='erledigt' && s.status!=='erledigt';
+      const neuerStatus = wirdErledigt ? s.status : fd.get('status');
       if (neuerStatus && neuerStatus !== s.status) s.historie.push({datum:heute(), text:`Status: ${neuerStatus==='in_bearbeitung'?'In Bearbeitung':neuerStatus==='erledigt'?'Erledigt':'Offen'}`});
       s.titel = fd.get('titel'); s.objektId = objId; s.einheitId = einId; s.kategorie = fd.get('kategorie'); s.prioritaet = fd.get('prioritaet'); s.bearbeiterTyp = bearb; s.handwerkerId = hwId; s.beschreibung = fd.get('beschreibung'); s.status = neuerStatus || s.status;
       const kostenVal = parseFloat(fd.get('kosten')); if (!isNaN(kostenVal)) s.kosten = kostenVal;
       s.historie.push({datum:heute(), text:'Details bearbeitet'});
-      saveState(); modalOpen={type:'detail', id:s.id};
+      saveState(); modalOpen={type: wirdErledigt?'erledigt':'detail', id:s.id};
     } else {
       const neuer = { id: uid(), titel: fd.get('titel'), beschreibung: fd.get('beschreibung'), objektId: objId, einheitId: einId, kategorie: fd.get('kategorie'), prioritaet: fd.get('prioritaet'), bearbeiterTyp: bearb, handwerkerId: hwId, status: fd.get('status')||'offen', kosten: parseFloat(fd.get('kosten'))||0, erstellt: heute(), fotos: [], historie: [{datum:heute(), text:'Angelegt'}] };
       state.schaeden.unshift(neuer); saveState(); modalOpen={type:'detail', id:neuer.id};
     }
     renderModal(); render();
+  };
+
+  const erlf = document.getElementById('erledigt-form');
+  if (erlf) erlf.onsubmit = (e)=>{
+    e.preventDefault(); const feld = erlf.elements.kommentar; const text = feld.value.trim();
+    if (!text) { feld.value = ''; feld.reportValidity(); return; }
+    const s = state.schaeden.find(x=>x.id===modalOpen.id); if (!s) return;
+    s.status = 'erledigt'; s.historie.push({datum:heute(), text:'Erledigt: '+text});
+    saveState(); modalOpen={type:'detail', id:s.id}; renderModal(); render();
   };
 
   const ef = document.getElementById('einheit-form');
