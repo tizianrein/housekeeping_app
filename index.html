@@ -618,7 +618,7 @@ function renderQuickImmoList() {
 function renderSchadenCard(s) {
   const obj = findObjekt(s.objektId); const ein = findEinheit(s.objektId, s.einheitId);
   const statusBadge = s.status==='offen'?'<span class="badge b-offen">Offen</span>':s.status==='in_bearbeitung'?'<span class="badge b-progress">In Bearb.</span>':'<span class="badge b-erledigt">Erledigt</span>';
-  const prioBadge = `<span class="badge b-${s.prioritaet}">${s.prioritaet}</span>`;
+  const prioBadge = renderPrioBadge(s);
   const fotoHtml = s.fotos && s.fotos.length > 0
     ? `<img data-foto-id="${s.fotos[0]}" alt="Foto" style="width:36px;height:36px;object-fit:cover;border-radius:var(--radius);border:1px solid var(--line-soft);flex-shrink:0;background:var(--bg-soft);">`
     : '';
@@ -634,6 +634,9 @@ function renderSchadenCard(s) {
     </div>
   </div>`;
 }
+
+// Erledigte Schäden haben keine Dringlichkeit mehr. Der Wert bleibt gespeichert, falls man sie wieder öffnet.
+function renderPrioBadge(s) { return s.status==='erledigt' ? '' : `<span class="badge b-${s.prioritaet}">${s.prioritaet}</span>`; }
 
 function renderSchaeden() {
   let liste = state.schaeden.slice();
@@ -670,7 +673,7 @@ function renderSchaeden() {
   liste.sort((a,b) => {
     if(schadenSort==='neu') { const ad=a.historie[a.historie.length-1]?.datum||a.erstellt, bd=b.historie[b.historie.length-1]?.datum||b.erstellt; return bd.localeCompare(ad); }
     if(schadenSort==='alt') return a.erstellt.localeCompare(b.erstellt);
-    if(schadenSort==='prio') { const p={dringend:0, mittel:1, niedrig:2}; return p[a.prioritaet]-p[b.prioritaet]; }
+    if(schadenSort==='prio') { const p={dringend:0, mittel:1, niedrig:2}, rang=s=>s.status==='erledigt'?3:p[s.prioritaet]; return rang(a)-rang(b); }
     return 0;
   });
 
@@ -845,7 +848,7 @@ function renderSchadenDetail(id) {
       </div>
     </header>
     <div class="modal-body">
-      <div class="badges"><span class="badge b-${s.prioritaet}">${s.prioritaet}</span>${statusBadge}</div>
+      <div class="badges">${renderPrioBadge(s)}${statusBadge}</div>
       <dl class="angaben">
         <dt>Haus</dt><dd>${obj?escapeHtml(obj.name):'?'}${ein&&ein.bez?', '+escapeHtml(ein.bez):''}</dd>
         ${ein&&ein.mieter?`<dt>Mieter</dt><dd>${escapeHtml(ein.mieter)}</dd>`:''}
