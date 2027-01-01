@@ -305,7 +305,17 @@ textarea { resize: vertical; min-height: 80px; }
   .modal-body { flex: 1; }
   .schaden-foot .btn .ti { width: 14px; height: 14px; }
 }
-@media (min-width: 901px) { .fab, .drawer-backdrop { display: none !important; } }
+@media (min-width: 901px) {
+  .fab, .drawer-backdrop { display: none !important; }
+
+  /* Durchgehende Kopfzeile über alle drei Spalten */
+  .app { --links: 260px; --rechts: 300px; --kopf: 72px; grid-template-columns: var(--links) minmax(0, 1fr) var(--rechts); grid-template-rows: minmax(0, 1fr); }
+  .brand, .sidebar-head { flex: none; height: var(--kopf); padding: 0 20px; border-bottom: 0; }
+  .viewer { margin-top: var(--kopf); }
+  .section-title { position: fixed; top: 0; left: var(--links); right: var(--rechts); z-index: 5; height: var(--kopf); margin: 0; padding: 0 32px; background: var(--ink); color: var(--bg); }
+  .section-title .btn-add { box-shadow: none; }
+}
+@media (min-width: 901px) and (max-width: 1100px) { .app { --links: 220px; --rechts: 260px; } }
 
 .ti { display: inline-block; width: 1em; height: 1em; vertical-align: -0.125em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 </style>
@@ -354,7 +364,7 @@ textarea { resize: vertical; min-height: 80px; }
   <main class="viewer" id="view-container"></main>
 
   <aside class="sidebar" id="sidebar">
-    <header class="sidebar-head"><h2>Immobilien</h2><button class="drawer-close" data-drawer="sidebar">✕</button></header>
+    <header class="sidebar-head"><h2>Häuser</h2><button class="drawer-close" data-drawer="sidebar">✕</button></header>
     <div class="sidebar-list" id="quick-immo-list"></div>
   </aside>
 </div>
