@@ -1061,6 +1061,12 @@ function bindHandlers() {
   if(selHaus) selHaus.onchange = (e) => { schadenFilterHaus = e.target.value; render(); };
 }
 
+// Erledigt geht nur mit Kommentar. Abbrechen lässt den Schaden unverändert.
+function frageErledigt() {
+  let v = prompt('Was wurde gemacht?');
+  while (v !== null && !v.trim()) v = prompt('Bitte kurz eintragen, was gemacht wurde:');
+  return v === null ? null : v.trim();
+}
 function bindModalHandlers() {
   document.querySelectorAll('[data-modal-action="close"]').forEach(el=> el.onclick = ()=>{ modalOpen=null; renderModal(); });
   document.querySelectorAll('[data-modal-action="back-to-detail"]').forEach(el=> el.onclick = ()=>{ modalOpen={type:'detail', id:el.dataset.id}; renderModal(); });
@@ -1068,7 +1074,7 @@ function bindModalHandlers() {
 
   const bg = document.getElementById('modal-bg'); if (bg) bg.onclick = (e)=>{ if(e.target===bg){ modalOpen=null; renderModal(); } };
 
-  document.querySelectorAll('[data-modal-action="set-status"]').forEach(el=>{ el.onclick = ()=>{ const s = state.schaeden.find(x=>x.id===el.dataset.id); if (!s) return; s.status = el.dataset.status; s.historie.push({datum:heute(), text:el.dataset.status==='in_bearbeitung'?'In Bearbeitung':el.dataset.status==='erledigt'?'Erledigt':'Geöffnet'}); saveState(); renderModal(); render(); }; });
+  document.querySelectorAll('[data-modal-action="set-status"]').forEach(el=>{ el.onclick = ()=>{ const s = state.schaeden.find(x=>x.id===el.dataset.id); if (!s) return; let kommentar = ''; if (el.dataset.status==='erledigt') { kommentar = frageErledigt(); if (!kommentar) return; } s.status = el.dataset.status; s.historie.push({datum:heute(), text:el.dataset.status==='in_bearbeitung'?'In Bearbeitung':el.dataset.status==='erledigt'?'Erledigt: '+kommentar:'Geöffnet'}); saveState(); renderModal(); render(); }; });
   document.querySelectorAll('[data-modal-action="add-note"]').forEach(el=>{ el.onclick = ()=>{ const s = state.schaeden.find(x=>x.id===el.dataset.id); if (!s) return; const v = prompt('Kommentar:'); if (!v) return; s.historie.push({datum:heute(), text:v}); saveState(); renderModal(); }; });
   document.querySelectorAll('[data-modal-action="delete-schaden"]').forEach(el=>{ el.onclick = ()=>{ if (!confirm('Schaden wirklich löschen?')) return; state.schaeden = state.schaeden.filter(s=>s.id!==el.dataset.id); saveState(); modalOpen=null; renderModal(); render(); }; });
 
